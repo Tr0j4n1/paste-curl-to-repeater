@@ -45,7 +45,13 @@ Compared with version 1.1 in the BApp Store:
 - `CurlParserTest.java` has more tests, and `pom.xml` no longer packs Burp's API into the jar
 
 ### Build
-`mvn package` creates `target/burp-suite-paste-curl-1.0-SNAPSHOT.jar`. Load it in Burp under Extensions > Installed > Add.
+GitHub builds and tests every push. To get the jar, sign in to GitHub, open the newest run under 
+[Actions](https://github.com/Tr0j4n1/paste-curl-to-repeater/actions/workflows/build.yml) and download it under Artifacts. 
+Each jar is kept for 90 days.
+
+To build it yourself, run `mvn package`, which creates `target/burp-suite-paste-curl-1.0-SNAPSHOT.jar`.
+
+Load the jar in Burp under Extensions > Installed > Add.
 
 ### License
 [Apache License 2.0](LICENSE), like the original.
