@@ -8,6 +8,10 @@ in the BApp Store as [Paste cURL to Repeater](https://portswigger.net/bappstore/
 Burp Suite extension to allow pasting cURL commands into a new tab in Repeater. The pasted cURL command will be parsed 
 into a raw HTTP request suitable for use with Repeater.
 
+### Download
+Get [paste-curl.jar](https://github.com/Tr0j4n1/paste-curl-to-repeater/releases/latest/download/paste-curl.jar) from the [latest release](https://github.com/Tr0j4n1/paste-curl-to-repeater/releases/latest) and load 
+it in Burp under Extensions > Installed > Add. If an older version is loaded, remove it first.
+
 ### Usage
 1. Copy a curl request (from browser developer tools, API docs, etc)
 2. Right click in a pane where requests are shown (e.g. Proxy, Repeater, etc)
@@ -42,16 +46,15 @@ Compared with version 1.1 in the BApp Store:
 - `MultipartForm.java` (new) builds file upload forms given with `-F`
 - `MenuItemsProvider.java` (changed) hands the finished request to Burp, so that Burp does not add or merge headers. It 
   says what is missing from a request, and no longer writes the clipboard to the log
-- `CurlParserTest.java` has more tests, and `pom.xml` no longer packs Burp's API into the jar
+- `CurlParserTest.java` has more tests, and `pom.xml` packs the license into the jar instead of Burp's API
 
 ### Build
-GitHub builds and tests every push. To get the jar, sign in to GitHub, open the newest run under 
-[Actions](https://github.com/Tr0j4n1/paste-curl-to-repeater/actions/workflows/build.yml) and download it under Artifacts. 
-Each jar is kept for 90 days.
+`mvn package` runs the tests and creates `target/burp-suite-paste-curl-1.0-SNAPSHOT.jar`. GitHub does the same for 
+[every push](https://github.com/Tr0j4n1/paste-curl-to-repeater/actions/workflows/build.yml). The jar of each run stays under Artifacts for 90 days, for users who are 
+signed in to GitHub.
 
-To build it yourself, run `mvn package`, which creates `target/burp-suite-paste-curl-1.0-SNAPSHOT.jar`.
-
-Load the jar in Burp under Extensions > Installed > Add.
+To make a release, [draft one on GitHub](https://github.com/Tr0j4n1/paste-curl-to-repeater/releases/new) with a new tag such as `v1.0.1` and publish it, or push a 
+new tag with git. GitHub adds the jar after about a minute.
 
 ### License
 [Apache License 2.0](LICENSE), like the original.

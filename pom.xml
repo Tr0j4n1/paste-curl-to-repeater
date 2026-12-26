@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Based on the pom.xml of "Paste cURL to Repeater" by August Detlefsen, https://github.com/augustd/burp-suite-paste-curl
-     Changed in 2026 by Tr0j4n1: fixed JUnit version, Surefire plugin added, Burp's API is not packed into the jar. -->
+     Changed in 2026 by Tr0j4n1: fixed JUnit version, Surefire plugin added, the jar contains the license and not Burp's API. -->
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
     <groupId>com.codemagi</groupId>
@@ -27,6 +27,15 @@
         <maven.compiler.target>17</maven.compiler.target>
     </properties>
     <build>
+        <resources>
+            <resource>
+                <directory>${project.basedir}</directory>
+                <targetPath>META-INF</targetPath>
+                <includes>
+                    <include>LICENSE</include>
+                </includes>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

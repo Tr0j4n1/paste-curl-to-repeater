@@ -1,4 +1,5 @@
 # Builds the jar and runs the tests on every push. The jar is under "Artifacts" on the page of the run.
+# For a new tag, e.g. v1.0.1, the jar is also added to the release of this tag.
 name: Build
 
 on:
@@ -26,3 +27,34 @@ jobs:
           path: target/burp-suite-paste-curl-1.0-SNAPSHOT.jar
           archive: false # the jar itself, not a zip file with the jar
           if-no-files-found: error
+
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # to make the release
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: burp-suite-paste-curl-1.0-SNAPSHOT.jar
+          skip-decompress: true # a jar is a zip file, too
+      - name: Publish the jar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NOTES: |
+            **Credits:** The idea and the original extension are by August Detlefsen (augustd). This is a modified version of [burp-suite-paste-curl](https://github.com/augustd/burp-suite-paste-curl).
+
+            **Install:** Download `paste-curl.jar` and load it in Burp under Extensions > Installed > Add. If an older version is loaded, remove it first.
+
+            [Changes compared with the original](https://github.com/Tr0j4n1/paste-curl-to-repeater#changes)
+        run: |
+          mv burp-suite-paste-curl-1.0-SNAPSHOT.jar paste-curl.jar
+          # A release that was made on the website exists already and only lacks the jar
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" paste-curl.jar
+          else
+            gh release create "$GITHUB_REF_NAME" paste-curl.jar --verify-tag --generate-notes --notes "$NOTES"
+          fi
