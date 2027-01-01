@@ -58,11 +58,14 @@ public class CurlParser {
             "trace-config", "unix-socket", "upload-file", "upload-flags", "url", "url-query", "user", "user-agent", "variable",
             "vlan-priority", "write-out");
 
+    private static final String NO_COMMAND = "The clipboard does not contain a curl command. To open a URL, copy only the URL.";
+
     /** What curl sends if the command does not set a user agent. */
     private static final String USER_AGENT = "curl/8.22.0";
 
     private static final Pattern URL = Pattern.compile("(?is)(?:([a-z][a-z0-9+.-]*):/{1,3})?([^/?#]*)([^?#]*)(\\?[^#]*)?(?:#.*)?");
-    private static final Pattern HOST_AND_PORT = Pattern.compile("(\\[[0-9A-Fa-f:.]+(?:%[^\\]]*)?\\]|[^:]*)(?::(.*))?");
+    private static final Pattern IPV6_ADDRESS = Pattern.compile("\\[[0-9A-Fa-f:.]+(?:%[^\\]]*)?\\]");
+    private static final Pattern HOST_AND_PORT = Pattern.compile("(" + IPV6_ADDRESS + "|[^:]*)(?::(.*))?");
     /** Something that is certainly meant as a URL: with a scheme, a host name with dots (no version number), or a port. */
     private static final Pattern CLEARLY_URL = Pattern.compile(
             "(?is)[a-z][a-z0-9+.-]*://.*|(?!\\d+(?:\\.\\d+){1,2}(?![\\w.:/-]))(?:localhost|\\[[0-9a-f:.%]+\\]|[\\w-]+(?:\\.[\\w-]+){1,126}\\.?|[\\w.-]+:\\d+)(?:[:/?#].*)?");
@@ -105,14 +108,14 @@ public class CurlParser {
     public static CurlRequest parse(String text) throws InvalidCommandException {
         String rest = text == null ? "" : CommandLine.toBytes(SPLIT_CHARACTER.matcher(text).replaceAll("^$1$2"));
         CurlRequest first = null;
-        InvalidCommandException problem = new InvalidCommandException("The clipboard does not contain a curl command.", true);
+        InvalidCommandException problem = new InvalidCommandException(NO_COMMAND, true);
 
         int from = 0;
         CommandLine line;
         long timeout = System.nanoTime() + MAX_SEARCH_TIME;
         while (System.nanoTime() < timeout && (line = CommandLine.find(rest, from)) != null) {
             try {
-                CurlRequest request = new Options(line).toRequest();
+                CurlRequest request = parse(line);
                 if (first != null) {
                     first.warnings.add("The text contains more than one curl command. Only the first was opened.");
                     break;
@@ -128,6 +131,11 @@ public class CurlParser {
         }
         if (first == null) throw problem;
         return first;
+    }
+
+    /** Returns the request that a command makes. */
+    static CurlRequest parse(CommandLine line) throws InvalidCommandException {
+        return new Options(line).toRequest();
     }
 
     /** Whether a word is certainly meant as a URL. */
@@ -399,8 +407,7 @@ public class CurlParser {
             }
             if (chosen == -1) {
                 boolean notCurl = !urls.isEmpty() || line.args.isEmpty();
-                throw new InvalidCommandException(notCurl ? "The clipboard does not contain a curl command."
-                        : "The curl command has no URL.", notCurl);
+                throw new InvalidCommandException(notCurl ? NO_COMMAND : "The curl command has no URL.", notCurl);
             }
 
             if (chosen + 1 < urls.size()) {
@@ -572,18 +579,19 @@ public class CurlParser {
         }
 
         private static String host(String host, String url) throws InvalidCommandException {
-            String name = host.startsWith("[") ? host : percentDecode(host);
+            boolean address = IPV6_ADDRESS.matcher(host).matches();
+            String name = address ? host : percentDecode(host);
             if (name.chars().anyMatch(c -> c > 126)) {
                 String text = decode(name);
                 try {
                     // these characters are changed by the older rules that Java implements, which gives another host
                     name = text.matches(".*[\u00df\u03c2\u200c\u200d].*") ? "" : IDN.toASCII(text);
-                } catch (IllegalArgumentException e) {
+                } catch (RuntimeException e) { // also if the text is much too long
                     name = "";
                 }
             }
             // the characters that curl does not accept in a host name
-            if (name.isEmpty() || !name.startsWith("[") && name.matches("(?s).*[\\s/:#?!@{}\\[\\]\\\\$'\"^`*<>=;,+&()%\\x00-\\x1f].*")) {
+            if (name.isEmpty() || !address && name.matches("(?s).*[\\s/:#?!@{}\\[\\]\\\\$'\"^`*<>=;,+&()%\\x00-\\x1f].*")) {
                 throw new InvalidCommandException("The URL has no valid host name: " + show(url), false);
             }
             return name;

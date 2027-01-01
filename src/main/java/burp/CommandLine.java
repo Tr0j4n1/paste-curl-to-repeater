@@ -75,6 +75,12 @@ final class CommandLine {
         this.shell = shell;
     }
 
+    /** A command that does not come from a text. Its arguments are bytes, too. */
+    CommandLine(List<String> args) {
+        this("", 0, Shell.POSIX);
+        this.args.addAll(args);
+    }
+
     /** Encodes text as UTF-8, with one char per byte. */
     static String toBytes(String text) {
         return new String(text.getBytes(StandardCharsets.UTF_8), StandardCharsets.ISO_8859_1);
@@ -402,9 +408,15 @@ final class CommandLine {
         } while (backslashes > level);
         if (backslashes < level) return null;
 
-        StringBuilder out = new StringBuilder();
-        new CommandLine(s.substring(i - level, end + 1), 0, Shell.POSIX).escapedText(out, '\0');
+        String escaped = s.substring(i - level, end + 1);
         i = end + 1;
+        return unescapeJson(escaped);
+    }
+
+    /** Replaces escapes such as \/ and \" in the text of a JSON string. */
+    static String unescapeJson(String text) {
+        StringBuilder out = new StringBuilder();
+        new CommandLine(text, 0, Shell.POSIX).escapedText(out, '\0');
         return out.toString();
     }
 

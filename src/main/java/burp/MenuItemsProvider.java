@@ -40,14 +40,14 @@ public class MenuItemsProvider implements ContextMenuItemsProvider {
     public List<Component> provideMenuItems(ContextMenuEvent event) {
         List<Component> menuItemList = new ArrayList<>();
 
-        JMenuItem pasteItem = new JMenuItem("Paste cURL command");
-        pasteItem.addActionListener((ActionEvent e) -> pasteCurlCommand());
+        JMenuItem pasteItem = new JMenuItem("Paste cURL command or URL");
+        pasteItem.addActionListener((ActionEvent e) -> paste());
 
         menuItemList.add(pasteItem);
         return menuItemList;
     }
 
-    private void pasteCurlCommand() {
+    private void paste() {
         try {
             String clipboard = getClipboardContent();
             if (clipboard == null) {
@@ -55,7 +55,8 @@ public class MenuItemsProvider implements ContextMenuItemsProvider {
                 return;
             }
 
-            CurlParser.CurlRequest curlRequest = CurlParser.parse(clipboard);
+            PlainUrl url = PlainUrl.find(clipboard);
+            CurlParser.CurlRequest curlRequest = url == null ? CurlParser.parse(clipboard) : url.toRequest(browserHeaders(url.isSecure()));
 
             //open new HTTP request in repeater
             api.repeater().sendToRepeater(toBurpRequest(curlRequest));
@@ -71,6 +72,14 @@ public class MenuItemsProvider implements ContextMenuItemsProvider {
             String reason = e.getCause() == null ? "" : " (" + e.getCause().getMessage() + ")";
             showMessage("Burp did not accept the request: " + e.getMessage() + reason, JOptionPane.ERROR_MESSAGE);
         }
+    }
+
+    /** The headers that Burp itself gives a request for a URL, which are those of a browser. This sends nothing. */
+    static List<String> browserHeaders(boolean secure) {
+        return HttpRequest.httpRequestFromUrl((secure ? "https" : "http") + "://example.com/").headers().stream()
+                .filter(header -> !header.name().equalsIgnoreCase("Host"))
+                .map(header -> header.name() + ": " + header.value())
+                .toList();
     }
 
     static HttpRequest toBurpRequest(CurlParser.CurlRequest curlRequest) {

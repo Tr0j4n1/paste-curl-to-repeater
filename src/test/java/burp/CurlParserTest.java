@@ -552,6 +552,7 @@ class CurlParserTest {
         assertEquals("my_host.example.com", parse("curl https://my_host.example.com/").getHost());
         assertEquals("Basic YWRtaW46UEBzcw==", header(parse("curl 'https://admin:P@ss@example.com/'"), "Authorization"));
         assertEquals("The URL has no valid host name: $BASE_URL/x", problem("curl $BASE_URL/x"));
+        assertEquals("The URL has no valid host name: https://[1-3].example.com/", problem("curl https://[1-3].example.com/"));
         assertEquals("The URL has no valid port: https://example.com:99999/", problem("curl https://example.com:99999/"));
         assertEquals("Not an http(s) URL: ftp://example.com/", problem("curl ftp://example.com/"));
         assertEquals("The curl command has no URL.", problem("curl -X POST -d a=1"));
@@ -601,7 +602,7 @@ class CurlParserTest {
     public void otherTextIsNotACommand() {
         for (String text : List.of("curl is a command line tool", "Use curl to download files.", "libcurl 8.22.0", "curl: (6) Could not resolve host: example.com",
                 "https://curl.se/docs/", "wget https://example.com/", "curl", "curl 8.5.0 (x86_64-pc-linux-gnu)", "fetch('https://example.com/')")) {
-            assertEquals("The clipboard does not contain a curl command.", problem(text));
+            assertEquals("The clipboard does not contain a curl command. To open a URL, copy only the URL.", problem(text));
         }
     }
 
